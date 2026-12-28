@@ -402,46 +402,68 @@ export function createJourney({
       ready = true
       onReady()
 
-      const [moon, mars, jupiter, saturn, ringMap] = await Promise.all(
-        ['moon', 'mars', 'jupiter', 'saturn', 'saturn-ring'].map(load),
-      )
-      if (disposed) return
-      makePlanet('moon', moon, new Vector3(-0.75, 0.35, 0.55).normalize(), { gain: 1.7 })
-      makePlanet('mars', mars, new Vector3(0.75, 0.35, 0.55).normalize(), {
-        gain: 1.7,
-        tilt: 0.3,
-        glow: '#ff9a6b',
-      })
-      makePlanet('jupiter', jupiter, new Vector3(-0.7, 0.3, 0.65).normalize(), {
-        gain: 1.3,
-        tilt: 0.12,
-        speed: 0.05,
-      })
-      const saturnSun = new Vector3(0.7, 0.4, 0.6).normalize()
-      const group = makePlanet('saturn', saturn, saturnSun, { gain: 1.35, speed: 0.05 })
-      group.rotation.set(0.36, 0, 0.36)
-      const inner = RADIUS * 1.24
-      const outer = RADIUS * 2.2
-      const ring = new Mesh(
-        new RingGeometry(inner, outer, 160),
-        new ShaderMaterial({
-          vertexShader: planetVertex,
-          fragmentShader: ringFragment,
-          uniforms: {
-            uMap: { value: ringMap },
-            uSun: { value: saturnSun },
-            uCenter: { value: group.position },
-            uInner: { value: inner },
-            uOuter: { value: outer },
-            uRadius: { value: RADIUS },
+      /* Each planet on its own, so one failed download doesn't take the others with it. */
+      const add = (name: ChapterName, build: (map: Texture) => void) =>
+        load(name).then(
+          (map) => {
+            if (!disposed) build(map)
           },
-          side: DoubleSide,
-          transparent: true,
-          depthWrite: false,
-        }),
-      )
-      ring.rotation.x = -Math.PI / 2
-      group.add(ring)
+          (error: unknown) => {
+            if (disposed) return
+            console.warn(`Planet texture failed to load: ${name}`, error)
+            root
+              .querySelector(`[data-chapter="${name}"] [data-stage]`)
+              ?.setAttribute('data-missing', '')
+          },
+        )
+      void add('moon', (map) => {
+        makePlanet('moon', map, new Vector3(-0.75, 0.35, 0.55).normalize(), { gain: 1.7 })
+      })
+      void add('mars', (map) => {
+        makePlanet('mars', map, new Vector3(0.75, 0.35, 0.55).normalize(), {
+          gain: 1.7,
+          tilt: 0.3,
+          glow: '#ff9a6b',
+        })
+      })
+      void add('jupiter', (map) => {
+        makePlanet('jupiter', map, new Vector3(-0.7, 0.3, 0.65).normalize(), {
+          gain: 1.3,
+          tilt: 0.12,
+          speed: 0.05,
+        })
+      })
+      const ringTexture = load('saturn-ring').catch(() => null)
+      void add('saturn', (map) => {
+        const saturnSun = new Vector3(0.7, 0.4, 0.6).normalize()
+        const group = makePlanet('saturn', map, saturnSun, { gain: 1.35, speed: 0.05 })
+        group.rotation.set(0.36, 0, 0.36)
+        void ringTexture.then((ringMap) => {
+          if (disposed || !ringMap) return
+          const inner = RADIUS * 1.24
+          const outer = RADIUS * 2.2
+          const ring = new Mesh(
+            new RingGeometry(inner, outer, 160),
+            new ShaderMaterial({
+              vertexShader: planetVertex,
+              fragmentShader: ringFragment,
+              uniforms: {
+                uMap: { value: ringMap },
+                uSun: { value: saturnSun },
+                uCenter: { value: group.position },
+                uInner: { value: inner },
+                uOuter: { value: outer },
+                uRadius: { value: RADIUS },
+              },
+              side: DoubleSide,
+              transparent: true,
+              depthWrite: false,
+            }),
+          )
+          ring.rotation.x = -Math.PI / 2
+          group.add(ring)
+        })
+      })
     })
     .catch((error: unknown) => {
       if (disposed) return

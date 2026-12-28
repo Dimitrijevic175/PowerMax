@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import { type BriefStep, briefSteps } from '@/config/brief'
+import { type BriefStep, briefSteps, type Question } from '@/config/brief'
 
 export type Answer = string | string[]
 export type Answers = Record<string, Answer>
@@ -9,14 +9,26 @@ export type BriefErrors = Record<string, 'required' | 'email'>
 
 const DRAFT_KEY = 'powermax-brief'
 const STEP_PARAM = 'korak'
+const DONE_PARAM = 'gotovo'
+
+/** A saved answer that still fits its question, or undefined: drafts outlive changes to the form. */
+const restore = ({ options }: Question, saved: unknown): Answer | undefined => {
+  if (!options) return typeof saved === 'string' ? saved : undefined
+  return Array.isArray(saved) ? saved.filter((option) => options.includes(option)) : undefined
+}
 
 const readDraft = (): Answers => {
+  const answers: Answers = {}
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}')
-    return saved && typeof saved === 'object' ? (saved as Answers) : {}
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}') as Record<string, unknown>
+    for (const question of briefSteps.flatMap((step) => step.questions)) {
+      const answer = restore(question, saved[question.id])
+      if (answer !== undefined) answers[question.id] = answer
+    }
   } catch {
-    return {}
+    // Unreadable draft: start with an empty form.
   }
+  return answers
 }
 
 const isEmpty = (answer: Answer | undefined) =>
@@ -88,18 +100,32 @@ export function useBrief() {
 
   const isStepDone = (item: BriefStep) => Object.keys(validate(item, answers)).length === 0
 
-  const clearDraft = () => localStorage.removeItem(DRAFT_KEY)
+  /** Its own history entry, so Back returns from the final screen to the last step. */
+  const showDone = () => {
+    setParams({ [STEP_PARAM]: String(briefSteps.length), [DONE_PARAM]: '1' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  const clearDraft = () => {
+    try {
+      localStorage.removeItem(DRAFT_KEY)
+    } catch {
+      // Storage is blocked, so there was no draft to clear.
+    }
+  }
 
   return {
     answers,
     errors,
     step,
     stepIndex,
+    isDone: params.has(DONE_PARAM),
     setAnswer,
     goTo,
     checkStep,
     checkAll,
     isStepDone,
+    showDone,
     clearDraft,
   }
 }

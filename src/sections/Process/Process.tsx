@@ -15,7 +15,7 @@ export function Process() {
     <Chapter id={sectionIds.process} planet="mars" planetSide="left" title={t('process.title')}>
       <ol className="flex flex-col gap-7">
         {steps.map((id, index) => (
-          <li key={id} className="grid grid-cols-[3rem_1fr] gap-x-3">
+          <li key={id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 wrap-break-word">
             <span aria-hidden="true" className="font-heading text-3xl font-semibold text-primary">
               {index + 1}
             </span>

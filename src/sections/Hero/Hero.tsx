@@ -17,7 +17,7 @@ export function Hero() {
       <div className="mx-auto grid max-w-7xl gap-6 px-5 pt-28 sm:px-8 sm:pt-32 lg:grid-cols-[1.45fr_1fr] lg:items-end lg:gap-16 lg:pt-[17svh]">
         <h1
           id="hero-title"
-          className="enter text-[clamp(2.6rem,6.3vw,5.75rem)] leading-[0.98] font-semibold [--enter-distance:24px] [--enter-duration:900ms]"
+          className="enter text-[clamp(min(2.6rem,11.5vw),6.3vw,5.75rem)] leading-[0.98] font-semibold [--enter-distance:24px] [--enter-duration:900ms]"
         >
           {t('hero.title')}
         </h1>

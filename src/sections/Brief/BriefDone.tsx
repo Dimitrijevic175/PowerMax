@@ -34,7 +34,7 @@ export function BriefDone({ content, company, sent, onEdit }: BriefDoneProps) {
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="text-4xl leading-[1.05] font-semibold outline-none sm:text-6xl"
+        className="text-4xl leading-[1.05] font-semibold wrap-break-word outline-none sm:text-6xl"
       >
         {t(`brief.done.${state}.title`)}
       </h1>
@@ -54,7 +54,7 @@ export function BriefDone({ content, company, sent, onEdit }: BriefDoneProps) {
         </Button>
         {!sent && site.email && (
           <a
-            href={`mailto:${site.email}?subject=${encodeURIComponent(t('brief.document.title', { company }))}`}
+            href={`mailto:${site.email}?subject=${encodeURIComponent(t('brief.document.subject', { company }))}`}
             className={buttonVariants({ size: 'lg', variant: 'outline' })}
           >
             <MailIcon data-icon="inline-start" />

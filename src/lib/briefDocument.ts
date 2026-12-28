@@ -14,11 +14,7 @@ const quote = (text: string) =>
 
 /** Turns the answers into the Markdown file a site is built from. */
 export function createBriefDocument(answers: Answers, t: TFunction): string {
-  const lines = [
-    `# ${t('brief.document.title', { company: String(answers.company ?? '').trim(), interpolation: { escapeValue: false } })}`,
-    '',
-    t('brief.document.intro'),
-  ]
+  const lines = [`# ${t('brief.document.title')}`, '', t('brief.document.intro')]
 
   for (const step of briefSteps) {
     lines.push('', `## ${t(`brief.steps.${step.id}.title`)}`)

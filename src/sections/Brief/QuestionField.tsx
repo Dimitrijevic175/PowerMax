@@ -61,10 +61,10 @@ export function QuestionField({ question, answer, error, onAnswer }: QuestionFie
           multiple={type === 'multi'}
           value={[answer ?? []].flat()}
           onValueChange={(value) => onAnswer(id, value)}
-          className="w-full flex-wrap outline-none"
+          className="w-full flex-wrap outline-none focus:ring-3 focus:ring-destructive/40"
         >
           {options.map((option) => (
-            <ToggleGroupItem key={option} value={option}>
+            <ToggleGroupItem key={option} value={option} className="max-w-full whitespace-normal">
               {t(`${key}.options.${option}`)}
             </ToggleGroupItem>
           ))}

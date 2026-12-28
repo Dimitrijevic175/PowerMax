@@ -40,7 +40,7 @@ export function Brief() {
     if (!brief.checkAll()) return
     if (!site.briefEndpoint) {
       setStatus('ready')
-      window.scrollTo({ top: 0, behavior: 'instant' })
+      brief.showDone()
       return
     }
     setStatus('sending')
@@ -48,7 +48,7 @@ export function Brief() {
       await sendBrief(createBriefDocument(answers, t), answers)
       brief.clearDraft()
       setStatus('sent')
-      window.scrollTo({ top: 0, behavior: 'instant' })
+      brief.showDone()
     } catch {
       setStatus('failed')
     }
@@ -65,19 +65,19 @@ export function Brief() {
     else goTo(stepIndex + 1)
   }
 
-  if (status === 'ready' || status === 'sent') {
+  if (brief.isDone && (status === 'ready' || status === 'sent')) {
     return (
       <BriefDone
         content={createBriefDocument(answers, t)}
         company={company}
         sent={status === 'sent'}
-        onEdit={() => setStatus('editing')}
+        onEdit={() => goTo(total - 1)}
       />
     )
   }
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[17rem_1fr] lg:gap-20">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-20">
       <aside className="flex flex-col gap-6 lg:sticky lg:top-14 lg:self-start">
         <div className="flex flex-col gap-3">
           <p className="tabular-nums lg:sr-only">
@@ -99,7 +99,7 @@ export function Brief() {
                   <button
                     type="button"
                     aria-current={index === stepIndex ? 'step' : undefined}
-                    disabled={index > stepIndex}
+                    disabled={index > stepIndex || status === 'sending'}
                     onClick={() => goTo(index)}
                     className={cn(
                       'flex min-h-11 w-full items-center gap-3 rounded-full px-4 text-left transition-colors enabled:hover:bg-foreground/10 disabled:text-muted-foreground',
@@ -120,64 +120,67 @@ export function Brief() {
       </aside>
 
       <form noValidate onSubmit={submit} className="max-w-2xl">
-        <div
-          key={step.id}
-          className="flex enter flex-col gap-10 [--enter-distance:8px] [--enter-duration:250ms]"
-        >
-          <div className="flex flex-col gap-4">
-            <h1
-              ref={headingRef}
-              tabIndex={-1}
-              className="text-4xl leading-[1.05] font-semibold outline-none sm:text-5xl"
-            >
-              {t(`brief.steps.${step.id}.title`)}
-            </h1>
-            <p className="text-lg leading-relaxed text-muted-foreground">
-              {t(`brief.steps.${step.id}.text`)}
-            </p>
-          </div>
-          <FieldGroup className="gap-9">
-            {step.questions.map((question) => (
-              <QuestionField
-                key={question.id}
-                question={question}
-                answer={answers[question.id]}
-                error={errors[question.id]}
-                onAnswer={brief.setAnswer}
-              />
-            ))}
-          </FieldGroup>
-        </div>
-
-        {status === 'failed' && (
-          <Alert variant="destructive" className="mt-8">
-            <AlertTitle>{t('brief.failed.title')}</AlertTitle>
-            <AlertDescription className="flex flex-col items-start gap-3">
-              {t('brief.failed.text')}
-              <Button
-                variant="outline"
-                onClick={() => downloadBrief(createBriefDocument(answers, t), company)}
+        {/* Locked while sending: later edits would not be in what was sent. */}
+        <fieldset disabled={status === 'sending'} className="min-w-0">
+          <div
+            key={step.id}
+            className="flex enter flex-col gap-10 [--enter-distance:8px] [--enter-duration:250ms]"
+          >
+            <div className="flex flex-col gap-4">
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-4xl leading-[1.05] font-semibold wrap-break-word outline-none sm:text-5xl"
               >
-                {t('brief.done.download')}
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
+                {t(`brief.steps.${step.id}.title`)}
+              </h1>
+              <p className="text-lg leading-relaxed text-muted-foreground">
+                {t(`brief.steps.${step.id}.text`)}
+              </p>
+            </div>
+            <FieldGroup className="gap-9">
+              {step.questions.map((question) => (
+                <QuestionField
+                  key={question.id}
+                  question={question}
+                  answer={answers[question.id]}
+                  error={errors[question.id]}
+                  onAnswer={brief.setAnswer}
+                />
+              ))}
+            </FieldGroup>
+          </div>
 
-        <div className="mt-12 flex flex-wrap items-center gap-3">
-          {stepIndex > 0 && (
-            <Button type="button" size="lg" variant="outline" onClick={() => goTo(stepIndex - 1)}>
-              {t('brief.back')}
-            </Button>
+          {status === 'failed' && (
+            <Alert variant="destructive" className="mt-8">
+              <AlertTitle>{t('brief.failed.title')}</AlertTitle>
+              <AlertDescription className="flex flex-col items-start gap-3">
+                {t('brief.failed.text')}
+                <Button
+                  variant="outline"
+                  onClick={() => downloadBrief(createBriefDocument(answers, t), company)}
+                >
+                  {t('brief.done.download')}
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
-          <Button type="submit" size="lg" disabled={status === 'sending'}>
-            {status === 'sending'
-              ? t('brief.sending')
-              : isLast
-                ? t(site.briefEndpoint ? 'brief.send' : 'brief.finish')
-                : t('brief.next')}
-          </Button>
-        </div>
+
+          <div className="mt-12 flex flex-wrap items-center gap-3">
+            {stepIndex > 0 && (
+              <Button type="button" size="lg" variant="outline" onClick={() => goTo(stepIndex - 1)}>
+                {t('brief.back')}
+              </Button>
+            )}
+            <Button type="submit" size="lg" disabled={status === 'sending'}>
+              {status === 'sending'
+                ? t('brief.sending')
+                : isLast
+                  ? t(site.briefEndpoint ? 'brief.send' : 'brief.finish')
+                  : t('brief.next')}
+            </Button>
+          </div>
+        </fieldset>
       </form>
     </div>
   )
